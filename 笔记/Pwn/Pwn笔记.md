@@ -2239,3 +2239,5 @@ offset = the_mmap64_plus_23_itself
 - Haskell下的libc 2.41 uaf+tcache poisoning。其实和C底层原理一样
 259. [vkexchange](https://mycatpets.me/writeups/vkexchange)
 - vulkan api下的oob
+260. [fire](https://github.com/jailctf/challenges-2026/blob/master/fire)
+- [mojo](https://www.modular.com/blog/mojo-open-source)语言下的rop

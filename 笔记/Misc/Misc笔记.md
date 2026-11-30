@@ -401,6 +401,11 @@ print(base64.b64encode(temp.encode()))
 - [one pickle](https://github.com/jailctf/challenges-2026/blob/master/one-pickle)
     - cpickle和pickletools对FRAME的解析差异可用于绕过检查
         - cpickle处理FRAME时没有实现边界检查，导致FRAME可能截断opcode的参数
+- [encode](https://github.com/jailctf/challenges-2026/blob/master/encode)
+    - 串联encode/decode与不同的编码可从空字符得到指定字符串
+- [hashjail](https://github.com/jailctf/challenges-2026/blob/master/hashjail)
+    - 可以patch hashcat来爆破具有指定prefix/suffix的sha256值
+    - python 3.14后，注释中无法编写非utf-8字符（之前的行为是除null、0a、0d都可以）。在开头加上`#coding:l5`可以避免这一问题
 - pyjail cheatsheet
     - https://shirajuki.js.org/blog/pyjail-cheatsheet
     - https://book.hacktricks.wiki/en/generic-methodologies-and-resources/python/bypass-python-sandboxes/index.html
@@ -3230,3 +3235,5 @@ $ cd a/b
     - 现在github已经修复这个问题了
 420. [just-another-injection-challenge](https://github.com/jailctf/challenges-2026/blob/master/just-another-injection-challenge)
 - 串联jq中的纯字母函数(过滤器)泄漏env
+421. [silent-cat](https://github.com/jailctf/challenges-2026/blob/master/silent-cat)
+- mewlix语言调用函数
