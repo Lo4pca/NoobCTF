@@ -1704,6 +1704,57 @@ https://hackmd.io/@vishiswoz/r10P7knwj
 
 可以用batch提速脚本，即一次输入多行json query。不过题目限制单条消息最大为4096，所以一次最多batch 12个query
 
+### Parroted Nonce
+
+ChaCha20_Poly1305不能用相同的key/nonce配对加密多个明文，否则可以伪造任意明文的密文与验证tag： https://github.com/tl2cents/AEAD-Nonce-Reuse-Attacks
+
+### Unseen Newt
+
+Invisible Salamanders in AES GCM： https://github.com/kste/keycommitment
+
+gcm函数的`correction_indices`参数为两块无法控制的密文块的索引（0-indexed in `AAD ∥ ciphertext`），我们无法控制它们的内容，也无法控制它们在k1和k2的解密下是什么
+
+gcm tag的方程是 $\mathrm{tag} = \sum_{i=0}^{n-1} X_i, H^{n+1-i} + L,H + T$ ,其中 $X_i=AC[i]$ (AC是additonal data与密文的拼接，按16字节分块)，H是 $AES_k(0^{128})$ (全0明文块在密钥k下的密文)，L是len_block，T是 $AES_k(J)$ ,J为 $nonce||0^{31}||1$
+
+sum_h1/h2是除`correction_indices`里指定的索引之外的块对tag的贡献。脚本末尾的方程组为两个方程：
+- key1下的tag等于key2下的tag2，即：
+
+$$\mathrm{sum_{h1}} + X_{j_0}H_1^{n+1-j_0} + X_{j_1}H_1^{n+1-j_1} + L H_1 + T_1
+=
+\mathrm{sum_{h2}} + X_{j_0}H_2^{n+1-j_0} + X_{j_1}H_2^{n+1-j_1} + L H_2 + T_2$$
+
+把未知项全部隔离到左边：
+
+$$
+X_{j_0}(H_1^{n+1-j_0} + H_2^{n+1-j_0})
++
+X_{j_1}(H_1^{n+1-j_1} + H_2^{n+1-j_1})
+=
+b_1
+$$
+
+其中
+
+$$
+b_1 = \mathrm{sum_{h1}} + \mathrm{sum_{h2}} + L H_1 + T_1 + L H_2 + T_2.
+$$
+
+- key1下的tag等于传入的tag，即：
+
+$$
+\mathrm{sum_{h1}} + X_{j_0}H_1^{n+1-j_0} + X_{j_1}H_1^{n+1-j_1} + L H_1 + T_1 = \mathrm{TAG\_VALUE}
+$$
+
+所以：
+
+$$
+X_{j_0}H_1^{n+1-j_0} + X_{j_1}H_1^{n+1-j_1} = b_2,
+\qquad
+b_2 = \mathrm{TAG\_VALUE} + T_1 + L H_1 + \mathrm{sum_{h1}}
+$$
+
+求解出的 $X_{j_0},X_{j_1}$ 即为“无法控制的密文块”的具体内容
+
 ## [Crypto on the Web](https://cryptohack.org/challenges/web)
 
 ### Megalomaniac 1
