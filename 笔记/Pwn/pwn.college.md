@@ -785,3 +785,45 @@ poison_null_byte。poc里有几点需要注意：
 ### level9
 
 house_of_botcake
+
+# Advent of Pwn
+
+来玩玩这个活动
+
+## 2026
+
+### Northlight
+
+这题把ds和kimi的额度全用光了……
+
+第一天竟然上了个浏览器游戏，玩完第一个任务后才发觉”我不是来做题的吗“，赶紧看了眼`/challenge`
+
+flag于`server/main.js`读取，具体获取flag的交互逻辑在`server/server.js`。直接给ds看这个文件，它指出objTick中有个`case 'flag'`，调用链为handle->cmdObj|cmdRoute->setIntent->pump(由main在外部调用)->tick->tickMove|tickIntent->objTick。所以我们需要发送一个obj命令
+
+在`shared/protocol.js`可以找到obj命令的格式。现在的问题是怎么往当前websocket实例发消息。查看`public/src/main.js`，在main函数里可以看见暴露了`window.northlight`，里面包含众多游戏相关实例。其中game位于`public/src/client/game.js`，暴露了ws。接下来分析如何构造实际的命令
+
+从cmdObj与objTick可以得知我们需要找到flag所属的object的id。objects位于`window.northlight.world.objects`,kimi指出flag object的type为pole
+
+ds从`protocol.js`得出了dirs的格式：
+
+| digit | dx | dy | direction |
+|-------|----|----|-----------|
+| `0` | 0 | −1 | N |
+| `1` | +1 | 0 | E |
+| `2` | 0 | +1 | S |
+| `3` | −1 | 0 | W |
+| `4` | +1 | −1 | NE |
+| `5` | +1 | +1 | SE |
+| `6` | −1 | +1 | SW |
+| `7` | −1 | −1 | NW |
+
+所以完整的解法是：
+```js
+const northlight=window.northlight;
+const me=northlight.game.state.me;
+const flag = northlight.world.objects.find(o => o.type === 'pole');
+northlight.game.send({ c: 'obj', id: flag.id, x: me.x, y: me.y, dirs: '0000000000000000000000000000000000000' });
+```
+至于为什么这样可行，这是因为cmdRoute调用的plot从未检查dirs指定的路径是否被障碍物阻挡。另外，上述exp是针对刚进入游戏时一步没走的坐标(96,133)的。如果已经走动过了，需计算从(`me.x`,`me.y`)到(`flag.x`(96),`flag.y`(96))的路线
+
+如果`window.northlight`是undefined，大概率是因为当前和游戏页面不在同一个上下文。可以在console输入`location.href`检查是否在游戏页面（我记得正确的应该是`asu.workspace`之类的），并用DevTools顶部的上下文选择器选择正确的上下文（显示top是错的）
