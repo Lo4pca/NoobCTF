@@ -769,7 +769,7 @@ $$
 考虑线性组合 $[s_0, k_1, k_2, ..., k_n]$ ，即在矩阵左侧乘上这个向量，结果是 $[s_0, s_1 - B_1, s_2 - B_2]$ 。 $k_i$ 我觉得是用来抵消模p的，毕竟乘出来结果是 $a^is_0+k_ip$ 。问题是，这个出来的向量不一定就是格里最短的向量，没法直接用LLL。于是我们构造一个结构和这个向量差不多的向量 $[h_0, h_1 - B_1, ..., h_n - B_n]$ ， $h_i$ 为 $s_i$ 最大值和最小值的中点（最大值和最小值可以根据题目给出的高位推算），用cvp相关算法算出和这个向量最近的向量，期待结果就是我们想要的那玩意
 - Fast lattice reduction:[flatter](https://github.com/keeganryan/flatter)。使用案例：[SSP](https://thr34dr1pp3r.gitbook.io/ctf/deadsec-ctf-2024/crypto-ssp)。可以加速大型格的计算，但是没法处理很小的格。小格的话用sagemath自带的LLL即可
 - [はやぶさ](https://7rocky.github.io/en/ctf/other/sekaictf/%E3%81%AF%E3%82%84%E3%81%B6%E3%81%95)
-    - [Falcon](https://falcon-sign.info/) signatures（Fast-Fourier Lattice-Based Compact signatures over NTRU）key recovery attack。此攻击只能在参数n较小的情况下使用
+    - [Falcon](https://falcon-sign.info) signatures（Fast-Fourier Lattice-Based Compact signatures over NTRU）key recovery attack。此攻击只能在参数n较小的情况下使用
     - NTRU lattice由多项式组成，wp里记录了如何将由多项式构成的格转为由整数构成的格
 - [SignMeUp](https://github.com/plvie/writeup/blob/main/glacierctf2024/signmeup)
     - 又是一道将模某个质数的多未知数方程转成格的题目。感觉将来某一天我会困于如何造方形的格基矩阵（
