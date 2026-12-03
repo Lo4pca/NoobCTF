@@ -548,6 +548,20 @@ chatgpt帮我搜到了这个： https://crypto.stackexchange.com/questions/10835
 
 看了`r4sti`的构造后发现左边不除p也可以，就是加weight时复杂了些
 
+### Broken Verifier
+
+设c=hash_to_point(m,salt)，目标是构造s1和s2满足 $s_1+s_2h=c\mod q$ 。正如题目描述所说，这个问题只在要求(s1,s2)是short pair的情况下才是困难的，而verify没有检查这点。方程是线性方程，随便取一个s1然后解出s2即可
+
+### Negacyclic NTT
+
+感觉给错附件了，看描述似乎是要实现Negacyclic NTT，但是附件已经包含完整算法了
+
+常规的cyclic NTT用于 $F_q[x]/(x^n-1)$ 上。首先找一个primitive n-th root $\omega$ , $\omega$ 的各个次方构成了n-th roots of unity，所以 $x^n-1=\prod_{i=0}^{n-1}(x-\omega^i)$ 。根据CRT可知 $F_q[x]/(x^n-1)\cong\prod_{i=0}^{n-1}F_q[x]/(x-\omega^i)\cong F_q^n$ ,把多项式a(x)映射到了取值 $(a(1),a(\omega),...,a(\omega^{n-1}))$ 。此时多项式乘法等于逐点乘法，存在Cooley–Tukey butterfly算法加速
+
+但是上述技巧没法直接在FALCON的 $F_q[x]/(x^n+1)$ 上用，因为 $x^n+1$ 的根不是n-th roots of unity。于是先找个primitive 2n-th root $\psi$ ，满足 $\psi^{n}=-1\in F_q$ ；然后做个“twist”：定义 $\bar{b}(x)=b(\psi x)=\sum_{j=0}^{n-1}b_j\psi^jx^j$ 。在多项式环中做变量替换 $x\mapsto \psi x$ 后，模数变为 $(\psi x)^n+1=\psi^n x^n+1=-x^n+1=-(x^n-1)$ ，给出环同构 $\Phi:F_q[x]/(x^n+1)\rightarrow F_q[x]/(x^n-1),\Phi(b)(x)=b(\psi x)$
+
+所以完整操作是：twist-> $\omega=\psi^2$ 做cyclic NTT->逐点运算->inverse cyclic NTT(从点求回多项式)->untwist。negacyclic NTT等价于在 $\psi$ 的奇数次幂 $\psi^{2j+1}$ 上求值
+
 ## [Isogenies](https://cryptohack.org/challenges/isogenies)
 
 ### Introduction to Isogenies
