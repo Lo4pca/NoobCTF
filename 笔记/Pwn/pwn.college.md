@@ -827,3 +827,15 @@ northlight.game.send({ c: 'obj', id: flag.id, x: me.x, y: me.y, dirs: '000000000
 至于为什么这样可行，这是因为cmdRoute调用的plot从未检查dirs指定的路径是否被障碍物阻挡。另外，上述exp是针对刚进入游戏时一步没走的坐标(96,133)的。如果已经走动过了，需计算从(`me.x`,`me.y`)到(`flag.x`(96),`flag.y`(96))的路线
 
 如果`window.northlight`是undefined，大概率是因为当前和游戏页面不在同一个上下文。可以在console输入`location.href`检查是否在游戏页面（我记得正确的应该是`asu.workspace`之类的），并用DevTools顶部的上下文选择器选择正确的上下文（显示top是错的）
+
+### Day 02
+
+怎么有点像misc（
+
+看到`boot.img`在ghidra里无法识别时我又傻了，查笔记发现分析固件时有类似的情况。然而提取固件在没有工具的情况下有点麻烦，于是我这个时候在ai的提醒下才想到file一下文件：DOS/MBR boot sector。这根本不是固件，直接objdump就好
+
+整个题都是我的知识盲区，无论是qemu还是boot sector。所有ai都提醒我在题目给出的qemu命令后加上`-s -S`来调试，但pwndbg在连接上后无论rip在哪都只显示`add byte ptr [rax], al`，我完全不知道怎么修复这个问题。加上这个时候我发现`boot.img`只有512字节，boot后既没办法输入内容也没有发现任何监听端口。配合objdump的结果，我寻思“这玩意真的有漏洞吗”
+
+答案是确实没有。在社区找到[wp](https://d.efin.es/ctf/advent-of-pwn-2026/day02.html)后（这个作者似乎打算每天都写篇wp，以后直接蹲他的好了），事实证明我完全不在正确路线上。这题真正的问题是qemu。qemu内部有个函数`qemu_find_file`，作用是定位需要的数据文件。重点是它在请求自己需要的固件时会先在当前目录寻找结果，比如`bios-256k.bin`和`kvmvapic.bin`；劫持任意一个文件即可执行恶意代码片段
+
+ds，kimi和chatgpt在这题上全军覆没。即使在我指出这题和`boot.img`无关，问题在qemu上时，三者的关注点都在可能的环境变量上，完全想不到`qemu_find_file`。得调整策略了，这个系列似乎不是八股pwn
