@@ -1858,7 +1858,7 @@ try {
   - https://github.com/leommxj/prebuilt-multiarch-bin
   - https://github.com/hacksysteam/gdb-cross-compiler
   - https://bin.leommxj.com
-172. [pgsum](https://rivit.dev/posts/real-world-ctf-6th-pgsum-pwn/)
+172. [pgsum](https://rivit.dev/posts/real-world-ctf-6th-pgsum-pwn)
 - PostgreSQL pwn——获取反弹shell。漏洞来源于引入的自定义函数中调用了pg_detoast_datum函数，该函数仅针对于toasted data，但程序却将其用在非toastable数据类型。可以利用`select proname,prosrc from pg_proc where prosrc in ('vuln1', 'vuln2');`在数据库内部中搜寻源代码包含vuln1和vuln2的函数
 - crash postgres可获取stack trace，内部会泄露libc地址
 - postgres内部使用malloc来分配内存存储query string。若query string过长，malloc会调用mmap，mmap的内存的偏移与libc是固定的（计算方式见wp）

@@ -500,7 +500,7 @@ flag在汇编代码里就很明显了。
 32. android中getAssets函数可加载apk中assets目录下的文件，而反编译apk是可以看到assets目录中的文件的。
 33. 基础ollydbg下断点、脱程序自制壳。例题:[[网鼎杯 2020 青龙组]jocker](../../CTF/BUUCTF/Reverse/[网鼎杯%202020%20青龙组]jocker.md)
 34. android利用[objection](https://book.hacktricks.xyz/mobile-pentesting/android-app-pentesting/frida-tutorial/objection-tutorial)对apk下hook。例题:[ill-intentions](https://www.cnblogs.com/hktk1643/p/15187619.html)
-35. 路由器固件逆向。需要先用binwalk从路由器固件的bin文件中提取东西，再用[firmware-mod-kit](https://github.com/rampageX/firmware-mod-kit#kit-executables)分析。例题:[firmware](https://www.cnblogs.com/Mayfly-nymph/p/12609657.html)
+35. 路由器固件逆向。需要先用binwalk从路由器固件的bin文件中提取东西，再用[firmware-mod-kit](https://github.com/rampageX/firmware-mod-kit)分析。例题:[firmware](https://www.cnblogs.com/Mayfly-nymph/p/12609657.html)
 36. python解密AES密码。例题:[[GWCTF 2019]re3](../../CTF/BUUCTF/Reverse/[GWCTF%202019]re3.md)
 37. 安卓unity游戏的核心逻辑一般位于assets\bin\Data\Managed\Assembly-CSharp.dll。不同题目可能路径不一样，但Assembly-CSharp.dll永远是要看的文件。
 38. dnSpy基础[调试](https://www.singoo.top/article/detail/161.html)。注意32位的dnSpy只能调试32位的程序，64位dnSpy只能调试64位程序。
@@ -687,7 +687,7 @@ while True:
 - angr.Project可添加base_addr(`angr.Project("./decode",main_opts={'base_addr': 0x100000})`)以及entry_state的参数(`p.factory.entry_state(args=["./decode",key,data])`)
 - 添加指定地址的内存内容的约束
 - angr介绍[pdf](https://flagbot.ch/lesson5.pdf)
-67. [Reachable Fruit](http://itsvipul.com/writeups/Trellix_Hax_2023/ReachableFruit.html).
+67. [Reachable Fruit](http://itsvipul.com/writeups/Trellix_Hax_2023/ReachableFruit.html)
 - 固件（firmware）逆向。可使用[firmware-mod-kit](https://github.com/rampageX/firmware-mod-kit)提取出系统。
 - 带有固件版本<= 1.0.02 (build3)的WUMC710 Wireless-AC Universal Media Connector的[命令注入漏洞](https://nvd.nist.gov/vuln/detail/CVE-2022-43971)的利用。
 68. DOS Executable文件可用[DOSBox](https://www.dosbox.com/)运行，并且其内置[调试](https://www.vogons.org/viewtopic.php?t=3944)功能。
