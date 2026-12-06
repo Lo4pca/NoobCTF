@@ -839,3 +839,25 @@ northlight.game.send({ c: 'obj', id: flag.id, x: me.x, y: me.y, dirs: '000000000
 答案是确实没有。在社区找到[wp](https://d.efin.es/ctf/advent-of-pwn-2026/day02.html)后（这个作者似乎打算每天都写篇wp，以后直接蹲他的好了），事实证明我完全不在正确路线上。这题真正的问题是qemu。qemu内部有个函数`qemu_find_file`，作用是定位需要的数据文件。重点是它在请求自己需要的固件时会先在当前目录寻找结果，比如`bios-256k.bin`和`kvmvapic.bin`；劫持任意一个文件即可执行恶意代码片段
 
 ds，kimi和chatgpt在这题上全军覆没。即使在我指出这题和`boot.img`无关，问题在qemu上时，三者的关注点都在可能的环境变量上，完全想不到`qemu_find_file`。得调整策略了，这个系列似乎不是八股pwn
+
+### Day 03
+
+来学点lean的入门语法
+
+NaughtyEntry是一个结构体，具有字符串类型的child字段和自然数类型的day字段。deriving用于自动为某些类型生成特定功能，比如DecidableEq提供比较两个NaughtyEntry是否一致的功能
+
+def表示引入定义，`:`为类型注解。比如NaughtyListSpec是一个命题（proposition，Prop类型），checkList是一个接收NaughtyEntry列表并返回NaughtyEntry列表的函数（可以把List理解成lean表示列表类型的关键字，虽然不太准确）
+
+接下来是NaughtyListSpec的具体内容：“对于每一个可能的NaughtyEntry列表`list`，应用checkList后的结果A的长度需等于原本的`list`，且A中的每一对按列表顺序的条目都满足前者的day小于等于后者的day（非递减，nondecreasing），且A中存在的元素一定也在`list`中”
+
+最后是要证明的`NotNaughty`命题：存在一个满足NaughtyListSpec的checkList函数且`yourNaughtyEntry`不在应用checkList后的`uncheckedNaughtyList`里
+
+要证的命题其实非常简单：NaughtyListSpec没有检查是否存在重复项。难度全在lean语法上了
+
+### Day 04
+
+回归舒适区
+
+很明显的负索引oob，但是win的每一步都检查了delivered是否正好是2000000000。C倒是够快，能在合理时间内调用deliver_present这么多次，但turns限制了我们只能进行0x5460次操作，就算把四个站点都换成deliver_present也不够。在got表看了一眼，发现puts只在deliver_present里用到，所以或许可以把puts的got改到main的中间，跳过turns的更新？
+
+ds说虽然调用多次deliver_present足够快，但每次都走一遍menu的循环就可能耗时太长。这里卡了一下，最终发现是灯下黑：直接把puts的got改成deliver_present自身不就好了？alarm保证不会无限循环下去；题目贴心地使用了jmp（只修改rip）而不是call（额外push返回地址），也不会有爆栈的风险
