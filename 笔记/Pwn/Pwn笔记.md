@@ -285,6 +285,17 @@ kernel pwn题合集。用于纪念我连堆都没搞明白就敢看内核的勇�
   - 内核进程异步的特殊行为：用户进程的`current->mm`指向对应的用户空间内存布局，而内核进程的`current->mm`为NULL。在内核进程中调用`copy_to_user`或`copy_from_user`时，当前内核进程会“借用”一个用户进程的内存描述符。因此异步读写功能可能发生“在A进程读但是写入B进程的内存”的情况
   - 简化版fsop：对于静态链接的文件，`_IO_vtable_check`将跳过对该文件的vtable检查，允许直接利用vtable实现fsop
   - 另一种getshell思路 https://blog.rawpayload.com/blog/trx-ctf-2026-kwrd-writeup ：泄漏busybox的堆地址并覆盖退出命令
+- [kleak](https://ecomaikgolf.com/posts/0019-glacierctf2026-kleak)
+  - Kernel Samepage Merging(KSM):对于不同进程中多个标记为MADV_MERGEABLE且内容相同的页，KSM会将它们合并为同一页。当某个进程单独修改某页时KSM会为该进程单独拷贝出一个副本，剩余进程则继续共享一页
+  - LeakyTree：KSM内部维护两个红黑树，分为稳定（stable）和不稳定（unstable）。前者存储已经合并的页，后者存储有标记但尚未合并的页。LeakyTree借助以下三点primitive，构造binary search来泄漏稳定树中任意节点T的内容：
+    - 分配多个MADV_MERGEABLE页并控制其内容，使ksm合并它们。等于往稳定树插入节点
+    - 标记某个页为MADV_MERGEABLE，使ksm请求稳定树来查看该页是否在树中，等于可以向稳定树query任意一页
+    - 利用flush+reload测量某个页是否被访问过
+
+    实际攻击分为三步：
+    - 按顺序插入大量A_min(靠近最小值的某个范围内的值)和A_max（靠近最大值的某个范围内的值），触发红黑树的rebalance，使得新插入的节点更高且更靠近目标T
+    - 选出最高且距离T最近的O_L（位于左子树）和O_R（位于右子树）：请求T_min（最小值）和T_max(最大值)，并用flush+reload找出被访问了的节点。O_L是被访问的节点中页内容最大的节点，O_R则是页内容最小的节点。此举保证第三步查询时任何小于T的页都会经过O_L，任何大于T的页都会经过O_R
+    - query页面C_i，通过O_L被访问还是O_R被访问来binary search T。由于存在由其他用户态代码触发的query产生的噪声，可以在C_i的虚拟地址前放置多个同样被标记为MADV_MERGEABLE的页L_i，只有这些页被逐步query时才能保证下一个要query的确实是C_i。这是因为ksm按照页面的虚拟地址顺序（mm->VMA->VA）进行扫描
 
 ## Shellcode题合集
 
