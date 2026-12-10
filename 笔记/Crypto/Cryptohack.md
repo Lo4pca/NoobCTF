@@ -562,6 +562,16 @@ chatgpt帮我搜到了这个： https://crypto.stackexchange.com/questions/10835
 
 所以完整操作是：twist-> $\omega=\psi^2$ 做cyclic NTT->逐点运算->inverse cyclic NTT(从点求回多项式)->untwist。negacyclic NTT等价于在 $\psi$ 的奇数次幂 $\psi^{2j+1}$ 上求值
 
+### The NTRU Equation
+
+https://github.com/pornin/ntrugen/blob/main/python/falcon.py
+
+可以看下maksushka的解法，稍微解释了原理
+
+任意多项式可分解为 $a(x)=a_e(x^2)+xa_o(x^2)$ ，其中 $a_e,a_o$ 分别是偶次和奇次系数构成的多项式。域范数定义为 $N(a)=a(x)a(-x)\bmod(x^n+1)=a_e(x^2)^2-x^2a_o(x^2)^2$ ,只含 $x^2$，因此可用 $y=x^2$ 降到半维环： $N(a)(y)=a_e(y)^2-ya_o(y)^2\bmod(y^{n/2}+1)\in\mathbb{Z}[y]/(y^{n/2}+1)$ .递归下降时，每一层对当前 $f,g$ 取范数，得到半维环中的 $N(f),N(g)$，解子问题N(f)G'-N(g)F'=q。降到n=1后用扩展欧几里得求解整数方程，再逐层抬升。抬升公式为 $F=g(-x)F'(x^2),G=f(-x)G'(x^2)$ （g和f在n维环，F'和G'在其半维环）
+
+子问题的形式来自神秘的构造性选择。不知道怎么想到这种构造的，但抬升后的G和F也是原问题的解： $fG-gF=f(f(-x)G'(x^2))-g(g(-x)F'(x^2))=N(f)(x^2)G'(x^2)-N(g)(x^2)F'(x^2)=(N(f)G'-N(g)F')(x^2)=q(x^2)=q$ 。这里注意符号，我看的时候疑惑于“ff(-x)不就是N(f)吗，怎么又说是 $N(f)(x^2)$ ”，ds告诉我这指的是半维环中的多项式N(f)(y)，重新代入 $y=x^2$ 来提升回去
+
 ## [Isogenies](https://cryptohack.org/challenges/isogenies)
 
 ### Introduction to Isogenies
