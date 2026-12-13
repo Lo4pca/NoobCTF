@@ -899,3 +899,11 @@ toil随机选择1天，要求在60秒内找出目标的secret，重复12次。�
 cheese的原理：exec-suid设置的是euid而不是ruid，于是可以给toil进程发信号，比如SIGSTOP和SIGCONT。只要能够在脚本打印目标day之后，调用`signal.setitimer`之前发送SIGSTOP，便可以获取足够的时间解题。cpython print内容时会分成多个write syscall，这题的情况下则是分成了两个：print的参数和print自动加的末尾换行符。利用PTY的行缓冲buffer可以阻塞write，使得第一个write调用成功但第二次阻塞，创造发送SIGSTOP的窗口
 
 还有更简单的cheese：直接用sigprocmask阻拦SIGALRM信号，然后用execve调用toil。因为子进程会继承这个mask，所以就算设置了timer，子进程也永远收不到SIGALRM
+
+### Day 08
+
+虽然描述说不用llm，但我已经回不去了。chatgpt很快就分析出了迷宫的逻辑，我只需传给它自己要求的函数的反编译代码。迷宫题最重要的是迷宫数据，此题存在两个结构，位于0x00180240的房间信息，和位于0x00180288的房间转换信息。这两个结构的第一个字段均为指针，指向实际的entry。这些数据都被混淆了，FUN_00160ec0负责解码。我本来担心它能不能弄明白这么多位运算，没想到它直接在python复原了解码逻辑，顺便在我的要求下写了个bfs。`DAT_00181850`存储着起始房间的编号
+
+它的脚本几乎完美无缺，除了第一次没能识别出FUN_00160ec0的返回值应该只看低16位（这也是它第二次自己诊断出来的），其他都是一次过
+
+至少我学会了怎么在ghidra里跑python。用ghidra安装目录下的`support/pyghidraRun`启动ghidra就能使用Window下的PyGhidra了，也可以在Script Manager里创建python脚本
