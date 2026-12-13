@@ -296,6 +296,17 @@ kernel pwn题合集。用于纪念我连堆都没搞明白就敢看内核的勇�
     - 按顺序插入大量A_min(靠近最小值的某个范围内的值)和A_max（靠近最大值的某个范围内的值），触发红黑树的rebalance，使得新插入的节点更高且更靠近目标T
     - 选出最高且距离T最近的O_L（位于左子树）和O_R（位于右子树）：请求T_min（最小值）和T_max(最大值)，并用flush+reload找出被访问了的节点。O_L是被访问的节点中页内容最大的节点，O_R则是页内容最小的节点。此举保证第三步查询时任何小于T的页都会经过O_L，任何大于T的页都会经过O_R
     - query页面C_i，通过O_L被访问还是O_R被访问来binary search T。由于存在由其他用户态代码触发的query产生的噪声，可以在C_i的虚拟地址前放置多个同样被标记为MADV_MERGEABLE的页L_i，只有这些页被逐步query时才能保证下一个要query的确实是C_i。这是因为ksm按照页面的虚拟地址顺序（mm->VMA->VA）进行扫描
+- [kdream](https://ecomaikgolf.com/posts/0020--glacierctf2026-kdream)
+  - Fence2Pwn:利用KFENCE绕过Slab Hardening和Memory Tagging，可在KFENCE启用且cross cache无法使用时作备选项
+    - KFENCE：基于采样的内存错误检测器，是一个附加在SLUB分配路径上的调试机制。它以较低的概率拦截分配请求，用带有防护页的特殊内存来服务这些请求，从而检测越界访问和UAF等内存错误。KFENCE的kfence_alloc调用优先于标准的SLUB分配，意味着被KFENCE选中的对象会走一条完全不同的代码路径，从而绕过SLAB_VIRTUAL、SLAB_FREELIST_HARDENED等所有SLUB加固措施以及MTE标签分配。KFENCE为每个被采样的对象分配一个独立的页面，并在其左侧和右侧各放置一个防护页。任何对防护页的访问都会触发缺页异常，从而被检测到。对象本身则被随机放置在对象页的开头或末尾
+  - Fence2Pwn攻击分为三步：
+    - 校准KFENCE的分配时机。kfence分配耗时要大于slub分配，因此观察分配用时多久可判断当前分配是否来自kfence。按照每1ms分配一个对象的速度，测量两次kfence分配之间隔了多久，然后预测未来kfence的分配时机
+    - 利用压力模式猜测kfence还剩多少空闲对象。当kfence池已消耗了75%的对象时，kfence将进入压力模式，不会再给来自已知calltrace的请求分配对象。此时大约剩下63个空闲slot
+    - KFENCE freelist的顺序是FIFO,导致出现UAF的对象进入freelist后，需把原先freelist中的对象清空才能让victim拿到悬空指针。利用上一步猜测出的freelist长度X，我们可以：
+      - free Y个对象使kfence退出压力模式
+      - 分配几个uaf对象，并立即free
+      - 分配X+Y个对象，并free。此时之前分配的uaf对象将轮转到freelist头部
+      - 分配几个cred，有高概率cred将落入uaf slot。由于对象随机在页首/页尾，在页首和页尾均写入值即可覆盖cred
 
 ## Shellcode题合集
 
