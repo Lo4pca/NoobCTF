@@ -4,6 +4,8 @@ cryptohack告一段落，跑回来做与我有一面之缘的`pwn.college`。会
 
 rules要求不能给出完整解答，因此这里依旧是我的思路与提示
 
+部分dojo明确说明可以分享wp，这类dojo在笔记中具有`PUBLIC`的标记，它们的脚本可在 https://gist.github.com/Lo4pca/c14bac63536276b085af3b646da223d5 找到
+
 # [Intro to Cybersecurity](https://pwn.college/intro-to-cybersecurity)
 
 ## [Reverse Engineering](https://pwn.college/intro-to-cybersecurity/reverse-engineering)
@@ -788,11 +790,13 @@ house_of_botcake
 
 # Advent of Pwn
 
+PUBLIC
+
 来玩玩这个活动
 
 ## 2026
 
-### Northlight
+### Day 01
 
 这题把ds和kimi的额度全用光了……
 
@@ -907,3 +911,29 @@ cheese的原理：exec-suid设置的是euid而不是ruid，于是可以给toil�
 它的脚本几乎完美无缺，除了第一次没能识别出FUN_00160ec0的返回值应该只看低16位（这也是它第二次自己诊断出来的），其他都是一次过
 
 至少我学会了怎么在ghidra里跑python。用ghidra安装目录下的`support/pyghidraRun`启动ghidra就能使用Window下的PyGhidra了，也可以在Script Manager里创建python脚本
+
+### Day 09
+
+dns poisoning+certificate forgery
+
+run额外提供了CAP_NET_RAW和CAP_NET_BIND_SERVICE权限。前者允许创建和使用Raw Socket（在网络层收发数据包，可控制IP头及上层内容）以及Packet Socket（在更深一层的数据链路层收发原始以太网帧）；后者允许绑定特权端口（如53、80、443）
+
+dns resolver Rudolph的dnsmasq配置固定了query-port为24024。根据这点，chatgpt很快锁定了dns poisoning。一个正常的dns解析请求为Sleigh请求Rudolph `santa.northpole`的ip地址，再由Rudolph请求North Pole(DNS records)获取结果，最后将结果发送给sleigh。我们可以伪造来自North Pole的数据包，将`santa.northpole`解析为我们自己的ip `192.168.1.10`而不是santa的`192.168.24.10`。通常情况下这要求我们猜测Rudolph请求North Pole时使用的udp端口和DNS transaction ID，但现在端口固定，加上描述中标记North Pole与router之间存在高延迟，这给了我们很大的窗口爆破ID，只要猜中ID的假packet在真packet之前抵达Rudolph就能成功投毒
+
+描述中还提到了cryptography，所以我叫chatgpt往证书和tls这边看。`openssl s_client -connect 192.168.24.10:443 -servername santa.northpole -showcerts -verify_hostname santa.northpole -verify_return_error </dev/null`可检查TLS handshake过程，然后用以下命令提取出证书链中位于叶子证书和根证书之间的CA证书（即中间CA证书，这题就一个所以n==2时打印并退出就好。当然直接从`santa.northpole-fullchain.pem`抄也行）
+```sh
+openssl s_client \
+  -connect 192.168.24.10:443 \
+  -servername santa.northpole \
+  -showcerts </dev/null 2>/dev/null |
+awk '
+/BEGIN CERTIFICATE/ {n++}
+n == 2 {print}
+/END CERTIFICATE/ && n == 2 {exit}
+' > intermediate.pem
+```
+人类可从上述输出中发现签名用的是secp384r1，曲线P-384；而注意力惊人的chatgpt发现中间CA的d=24。获取中间CA的私钥后自签名假https服务器的证书即可
+
+不知道为什么，用scapy构造packet很慢，发送packet也很慢。可以提前构造好全部65536（涵盖所有可能DNS transaction ID）个packet，然后`socket.socket`多线程循环发
+
+环境重启会导致设备的mac地址和中间CA证书变动（但d=24是固定的）
