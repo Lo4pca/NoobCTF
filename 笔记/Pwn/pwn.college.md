@@ -937,3 +937,17 @@ n == 2 {print}
 不知道为什么，用scapy构造packet很慢，发送packet也很慢。可以提前构造好全部65536（涵盖所有可能DNS transaction ID）个packet，然后`socket.socket`多线程循环发
 
 环境重启会导致设备的mac地址和中间CA证书变动（但d=24是固定的）
+
+### Day 10
+
+把index.html和server.mjs扔给ds后，它很快就判断出了相关路由，api发送数据的格式，以及胜负完全由_fs_replay返回的结果结构体决定。虽然源码极其繁杂，但搜索关键字`fs_replay`可找到`replay.c`，幸运的是漏洞就在这
+
+fs_replay调用的replay_begin里调用了一次replay_slot，将结果存储在replay_ctl。接下来fs_replay继续调用replay_step，里面同样调用了replay_slot，但此时返回值没有再存储于replay_ctl。假如某次调用进入了`if (a->slab == NULL || at + n > REPLAY_SLAB)`分支，原先的a->slab会被free然后用一个新alloc的指针替代，但replay_ctl存储的还是原先的a->slab值，出现uaf
+
+runtime.c里可发现MemAlloc只是calloc的wrapper。因为每次alloc的大小都是`REPLAY_SLAB`，所以`MemFree(a->slab)`后`MemAlloc(REPLAY_SLAB)`得到的是同一个指针。`replay_step`中的memcpy允许我们写入任何内容，意味着我们可以控制replay_ctl->step。将其覆盖为step_win就能直接获得胜利
+
+同样的bug C需要考虑函数具体的地址，wasm只需找到函数在wasm函数表中的索引
+
+ds长驱直入，一口气写完了poc和exp。然而有一点我没搞明白：replay_slot的意义是什么？这玩意负责管理`a->slab`这个缓冲区，但是它在缓冲什么？源码中没有任何地方读取了`->slab`，真的只是为了左手倒右手，没有漏洞也要造个漏洞出来吗？
+
+另外游戏挺好玩的
