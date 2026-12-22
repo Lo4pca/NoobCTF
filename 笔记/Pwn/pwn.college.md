@@ -951,3 +951,19 @@ runtime.c里可发现MemAlloc只是calloc的wrapper。因为每次alloc的大小
 ds长驱直入，一口气写完了poc和exp。然而有一点我没搞明白：replay_slot的意义是什么？这玩意负责管理`a->slab`这个缓冲区，但是它在缓冲什么？源码中没有任何地方读取了`->slab`，真的只是为了左手倒右手，没有漏洞也要造个漏洞出来吗？
 
 另外游戏挺好玩的
+
+### Day 11
+
+rsa签名伪造，但是无法控制被签名的内容。从rsa的乘法同态性我想到了经典的线性化指数操作：选取一个生成元，求各个乘数相对于生成元的指数，这样乘法就能变成指数间的加法，然后LLL。但上次我执行这个操作时群是 $Z/2^{63}$ ，离散对数不难；而这题的 $Z_n$ 中n足足有2048位。所以这不是正确的思路？
+
+偷看wp后发现原来有另一种线性化的思路：Desmedt-Odlyzko攻击。假设编码函数为μ(m)，需分解μ(target)为一个B光滑数，并列出所有小于B的素数（假设有l个）。接着要找到k个同样也是B光滑的其他 $μ(m_i)$ 样本（k>=l，总之需保证样本指数向量能张成目标所在的空间），分解得到其质因数分解对应的指数向量 $v_i\in GF(e)^l$ 。目标是解整数线性方程组来找到 $\beta_1,...,\beta_k$ ，使得 $\sum_{i=1}^{k} β_i · v_i = v_{target}\mod e$
+
+接下来把结果转到整数环。整数环中逐分量有 $v_{\text{target},j}=\sum_i\beta_i v_{i,j}+eK_j$ ,因为 $\mu(m_i)=\prod_j p_j^{v_{i,j}}$ ( $p_j$ 是小于B的素数),所以 $\mu(\text{target})=\prod_j p_j^{v_{\text{target},j}}=\prod_j p_j^{\sum_i\beta_i v_{i,j}+eK_j}=\left(\prod_i \mu(m_i)^{\beta_i}\right)\cdot\left(\prod_j p_j^{K_j}\right)^e\pmod N$ 。记 $\delta=\prod_j p_j^{K_j}\bmod N$ ，则 $\mu(\text{target})\equiv\left(\prod_i\mu(m_i)^{\beta_i}\right)\delta^e\pmod N$ 。设 $m_i$ 的签名为 $s_i$ ，μ(target)的签名为 $s_{\text{target}}$ ，取私钥指数d后，有 $s_{\text{target}}\equiv \left(\prod_i\mu(m_i)^{\beta_i}\right)^d \delta^{ed}\equiv \left(\prod_i s_i^{\beta_i}\right)\delta\pmod N$
+
+B越大，找 $m_i$ 时越简单，但需要的样本也越多、线性代数越慢。个人跑脚本用的B上限是1000，虽然很慢但还在可接受的范围内
+
+### Day 12
+
+https://gist.github.com/ConnorNelson/aabe5bf65a855a81c4caa3a9b68a2524
+
+这玩意不是我的免费llm额度能做出来的，解题脚本足足快3000行。实测直接运行脚本大概率不行，需按网络条件设置`NORTHLIGHT_START_WAIT_MS`和`NORTHLIGHT_START_LEAD_TICKS`。可以在prepareIdTrace和until里log tickNo和startTick的值来观察设置的值是否合适。只要prepareIdTrace不报错`Route planning exceeded start window`和`scheduled route start...`，后续便可坐等flag。如果遇到其他报错，可能是脚本rng猜测错了，或是先前手动玩过游戏导致rng状态不匹配，重启环境也许可以解决

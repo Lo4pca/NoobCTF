@@ -2263,3 +2263,6 @@ offset = the_mmap64_plus_23_itself
 - vulkan api下的oob
 260. [fire](https://github.com/jailctf/challenges-2026/blob/master/fire)
 - [mojo](https://www.modular.com/blog/mojo-open-source)语言下的rop
+261. [Glacier Hologram](https://codeberg.org/PointerDilemma/glacier-hologram/src/branch/challenge)
+- zig编写的调用Vulkan计算着色器的图像处理程序
+- zignal为了调用libjxl的函数，会在ELF的rw段维护一个vtable。覆盖两个以同一个指针为参数且连续调用的函数为gets/system即可getshell
