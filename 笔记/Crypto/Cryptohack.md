@@ -430,6 +430,12 @@ gen_key中的h满足 $fh-g\equiv 0\mod q$ ，换句话说有fh-kq=g。诶这个�
 
 脚本小子冲冲冲： https://github.com/hyunsikjeong/LLL/blob/master/low-density-attack/LowDensityAttack.sage
 
+### Tipping the Scales
+
+直接LLL得到的短向量很“均匀”，不符合源码中各个分量长度不同的特点。于是用magicfrank佬的神文中`Advanced usage of weights`小节介绍的技巧加了权重。测试发现有概率直接恢复A，但更多时候是得到一个大小对劲却存在负分量的向量
+
+注意到描述可能是提示，便询问ds是否存在其它方式列线性方程。答案是肯定的：原 $a_i$ 满足 $0\leq a_i\leq 2^{m_i}$ ，如果让中心 $c_i=2^{m_i-1}$ ，则有 $u_i=a_i-c_i,u_i\in [-2^{m_i-1},2^{m_i-1})$ ，绝对值上界减半。新方程为 $x'=x-\sum c_ib_i=\sum u_ib_i$ ，LLL恢复 $u_i$ 后得 $a_i=u_i+c_i$
+
 ### LWE Intro
 
 Learning With Errors (LWE) 问题：给定一个线性函数f(A)，参数为环上的值；在获取函数的噪声样本后确定f(A) （原文是learning a linear function，hmmm啥是学习线性函数？）。样本形如(A,⟨A,S⟩+e)，其中S是定义了线性函数的秘密元素（secret element），e是分布于已知范围内的小误差项，A是环中的已知元素。⟨A,S⟩表示矩阵乘法，矩阵A乘上向量S
