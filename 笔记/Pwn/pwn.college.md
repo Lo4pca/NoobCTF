@@ -967,3 +967,34 @@ B越大，找 $m_i$ 时越简单，但需要的样本也越多、线性代数越
 https://gist.github.com/ConnorNelson/aabe5bf65a855a81c4caa3a9b68a2524
 
 这玩意不是我的免费llm额度能做出来的，解题脚本足足快3000行。实测直接运行脚本大概率不行，需按网络条件设置`NORTHLIGHT_START_WAIT_MS`和`NORTHLIGHT_START_LEAD_TICKS`。可以在prepareIdTrace和until里log tickNo和startTick的值来观察设置的值是否合适。只要prepareIdTrace不报错`Route planning exceeded start window`和`scheduled route start...`，后续便可坐等flag。如果遇到其他报错，可能是脚本rng猜测错了，或是先前手动玩过游戏导致rng状态不匹配，重启环境也许可以解决
+
+## 2025
+
+### Day 01
+
+题目由一堆ADD/SUB变换然后末尾逐字节比较构成，但这“一堆”实在是太多了，ghidra甚至报错`Flow exceeded maximum allowable instructions`。想着好久没用angr了，可别错过这个机会；但简单的explore又没法快速求解，应该是我哪里设置错了。最后ds写脚本分析objdump并匹配pattern从而直接求解，这就快多了
+
+### Day 02
+
+完美诠释了何为灯下黑
+
+从描述和`init-coal.sh`不难想到core dump，如果在程序尚未覆盖flag时触发core dump，就能从core记录的内存中读到flag。`claus.c`也在肯定这个思路：main函数开头刻意自提权，使得ruid=euid=0，因为内核默认禁止setuid进程（ruid != euid）生成core dump
+
+询问ds，发现还需要运行`ulimit -c unlimited`设置RLIMIT_CORE为“无限制”，因为该值（`ulimit -c`查看）默认为0，而内核生成的core文件的大小不能超过这个数。接着运行程序，迅速`CTRL + \`发送SIGQUIT信号触发core dump
+
+然而core文件仅root可读写。ds搜到了 https://alephsecurity.com/2021/10/20/sudump ，能利用“任意位置写core文件”提权。可惜题目环境没有安装文中提到的Logrotate，我也没找到其他可利用的服务
+
+由于这是去年的活动，ds顺便把wp薅出来了。事实上，完全可以在unprivileged环境拿core文件然后切成privileged环境读文件……
+
+### Day 03
+
+```sh
+exec 3</stocking
+nice -n 1 sleep 1000 &
+cat <&3
+```
+`/stocking`在chmod之前可读，后续修改的文件权限不会影响已打开的fd
+
+### Day 04
+
+用`llvm-objdump -d`反编译ebpf后扔给ds，它很快就反应过来需要对`sleigh`调用8次linkat，按顺序将其link到指定的newpath。虽然ds顺利写出了exp，但我和它都没搞明白为啥是8次。`bpf_map_lookup_elem(map_fd, &key0, &v) == 0 && v != 0`表示请求ebpf map的键`key0`，并把值存在v。所以只要v不为0就能得到flag。ds分析ebpf内部是个状态机，按顺序linkat可将v从0推到8。然而根据v不为0的条件，也许不用8次linkat？只是实测发现确实需要走完全部的八个newpath，大概是ds漏了什么逻辑
