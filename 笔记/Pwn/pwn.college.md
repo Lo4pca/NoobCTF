@@ -998,3 +998,30 @@ cat <&3
 ### Day 04
 
 用`llvm-objdump -d`反编译ebpf后扔给ds，它很快就反应过来需要对`sleigh`调用8次linkat，按顺序将其link到指定的newpath。虽然ds顺利写出了exp，但我和它都没搞明白为啥是8次。`bpf_map_lookup_elem(map_fd, &key0, &v) == 0 && v != 0`表示请求ebpf map的键`key0`，并把值存在v。所以只要v不为0就能得到flag。ds分析ebpf内部是个状态机，按顺序linkat可将v从0推到8。然而根据v不为0的条件，也许不用8次linkat？只是实测发现确实需要走完全部的八个newpath，大概是ds漏了什么逻辑
+
+### Day 05
+
+曾经见过`syscalls-2`，利用io_uring相关syscall可实现orw。那题可用mmap和write，而这题需完全依赖io_uring，故叫ds改写一下
+
+将最终成功的shellcode与其初版和后续修订版比较的话，ds其实差得不远。但正在做题的我并不知道这点，我只知道它给的shellcode莫名其妙的，什么叫pwndbg里调试能读出文件但是出了调试器就只有乱码？以下是各种乱七八糟的因素：
+- 原shellcode一次提交了全部的SQE，而ds觉得这是“复杂的链式依赖”，于是将orw拆成了三个请求，调用了三次`io_uring_enter`
+- AT&T语法太难读了，ds最开始搞错了要清空的寄存器，甚至忘了加一段推进CQ head的逻辑（不确定这是不是必需的）。但它自己能够诊断出来，不是大问题
+- 调试器会降权，所以没法对`/flag`调用openat。加sudo可解决
+- 通过比较，“pwndbg里调试能读出文件”的前提是从shellcode开头单步执行。如果直接把断点放在read处，就会发现read取到的fd是0（猜测是openat未执行完成，导致取返回值时取到了默认值）。0对应stdin，所以这会读到输入的shellcode。shellcode开头放置了nopsled，因此“乱码”其实是一堆`\x90`。在openat和read中间加一段延迟就能解决
+    - 诊断这个问题时，ds出现了严重的错误，它不断认为寄存器用错了导致基址不对，我甚至没法说服它
+    - 难道这就是为什么原shellcode一次提交多个SQE？
+
+我只能盲目跟着ds，因为我既不会io_uring，也不会AT&T语法。解题过程中不存在大问题，我们一直在正确的路线上，只是ds和我不断掰扯，翻来覆去找不出什么是对的，结果花了好几个小时才做出来
+
+### Day 06
+
+这题不知道为什么ds表现非常好，我基本只说了“这是题目，给我脚本”它就一次写出了成功的exp，甚至没用多少配额
+
+`north_poole.py`是区块链的核心：
+- `get_best_chain_block`选最大的index值，因此以最长的链为准
+- `validate_tx`校验某个tx的合法性。注意它没有对transfer类型的tx的amount值检查`math.isfinite`，因此amount可以是NaN
+- `get_nice_balances`通过重放整条链计算各个用户的余额。注意如果涉及某个用户的tx的amount是NaN，一次运算后该用户的balance会被污染成NaN
+- `block_endpoint`（的post路由）校验tx的字段与PoW，保证该tx的父块存在且index连续。重点看其有关balance的检查：它只保证balance不为负，而`NaN < 0`是False
+- `get_txpool`收集当前链上所有块的nonce，保证提交至TXPOOL的tx的nonce不重复，且只保留60秒内的交易
+
+`elf.py`是矿工，`children.py`模拟不断发送tx的用户。`santa.py`遍历当前链，回复`REQUIRED_CONFIRMATION_DEPTH`之内的的块。由于nice_balances来自`/balances`路由，先前提到的NaN正常通过json序列化，因此`NaN <= 0`仍然是False。至此攻击思路已明了：发送一个带有NaN的transfer污染hacker的balance，然后发送32封`secret index`信件读出`SECRET_GIFT`，最后用`SECRET_GIFT`拿flag。无需等待矿工慢悠悠地挖矿，自己算PoW然后访问`/block`提交即可

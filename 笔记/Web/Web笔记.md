@@ -647,6 +647,12 @@
 - [The X Sanitizer](https://kitctf.de/writeups/googlectf/x-sanitizer)
     - 可以用`<link rel="import">`标签导入js
     - script标签存在charset参数，可以指定脚本使用的编码
+- [The x3 Daily](https://jorianwoltjer.com/blog/p/ctf/x3-ctf-2026/the-x3-daily)
+    - 利用原型链污染绕过官方Sanitizer `setHTML`。不过该方法比较局限，依赖于调用者传options时传入了错误的对象。这也是作者找到的唯一可靠原型链污染放宽Sanitizer api过滤的方法
+    - 原型链污染可影响fetch的options参数，进而控制诸如headers等字段
+    - css injection泄漏iframe src
+    - fetch的`mode: "same-origin"`允许`data:` url
+    - blob url不是一次性的，可重复访问/重定向
 
 ## SSTI
 
@@ -4631,3 +4637,5 @@ if (await remote.hasPasswordFor(id)) {
 592. [Thank You Javascript](https://cnf409.me/posts/plfanzen2026-thank-you-javascript)
 - 对于node-sqlite3包，bind参数时如果第一个参数是数组，则展开该数组的所有元素作为参数，其余参数丢弃。比如`await db.runAsync("INSERT INTO users (A, B, C) VALUES (?, ?, ?)", a,b,c)`，如果a是一个具有两个元素的数组，则a[0]、a[1]分别对应A和B，C没有对应的值，默认为NULL
 - liquidJS 10.25.3前可以绕过ownPropertyOnly读取继承链上属性的值
+593. [Tier List](https://jorianwoltjer.com/blog/p/ctf/x3-ctf-2026/tier-list)
+- GridJS/Preact JSON injection to xss
