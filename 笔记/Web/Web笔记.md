@@ -653,6 +653,13 @@
     - css injection泄漏iframe src
     - fetch的`mode: "same-origin"`允许`data:` url
     - blob url不是一次性的，可重复访问/重定向
+- [x3-renderer](https://github.com/x3ctf/challenges-2026/blob/main/x3-renderer)
+    - dom clobbering：在`<form>`中，`<img id=attributes>`可clobber `form.attributes`
+    - blur是少数允许跨源调用的window方法之一。为可获得焦点的元素设置onblur属性后对window调用blur方法（使已拥有焦点的元素失焦）即可触发，如`<form id=z tabindex=0 onblur=...>`，tabindex使form可聚焦，id=z允许用`url/#z`的方式触发聚焦，这样在失焦时便能触发onblur
+    - 利用iframe传递window引用从而缩减xss payload大小
+        - 把payload放进`window.name`然后`eval(name)`的技巧在内联事件处理器（如`onblur="..."`）里不可用，因为它解析变量时先在所属元素的作用域内查找名称，然后才回退到document和window。以本题为例，onblur中取到的name是`form.name`
+        - 如果一个iframe有name属性，它就会成为父窗口（或顶层窗口）的一个属性。例如，`<iframe name="x">`插入dom后，在父窗口中可通过`window.x`（或直接x）访问这个iframe的contentWindow。比如运行`top.A.x=top`后，顶层窗口下的iframe A（的contentWindow）的x属性就被设置成了top；接下来在A里运行`x.B.x=x[0]`，顶层窗口下的iframe B的x属性就被设置成了`x[0]=top[0]`，即顶层窗口的第一个子frame；最后在B里运行`x.d=x.name`便能用更短的别名引用name中的payload。不断用多个iframe为重要属性设置别名，便能在最后编写payload时用更少的字符
+    - 另一种缩减payload长度的思路：**x3-renderer** 。若`<a>`标签的href为空且该tag的id为x，则存在全局变量x是当前tab的url
 
 ## SSTI
 

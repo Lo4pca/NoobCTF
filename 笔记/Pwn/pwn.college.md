@@ -1025,3 +1025,29 @@ cat <&3
 - `get_txpool`收集当前链上所有块的nonce，保证提交至TXPOOL的tx的nonce不重复，且只保留60秒内的交易
 
 `elf.py`是矿工，`children.py`模拟不断发送tx的用户。`santa.py`遍历当前链，回复`REQUIRED_CONFIRMATION_DEPTH`之内的的块。由于nice_balances来自`/balances`路由，先前提到的NaN正常通过json序列化，因此`NaN <= 0`仍然是False。至此攻击思路已明了：发送一个带有NaN的transfer污染hacker的balance，然后发送32封`secret index`信件读出`SECRET_GIFT`，最后用`SECRET_GIFT`拿flag。无需等待矿工慢悠悠地挖矿，自己算PoW然后访问`/block`提交即可
+
+### Day 07
+
+手动解码多层嵌套的payload后，ds分析出payload在设置网络命名空间+iptables规则，保证我们不能直接访问到最内层的flag服务和middleware，需要借助turkey实现ssrf。因为题目代码并不复杂，ds很快甩给我一个脚本……但是运行失败了。我们一起分析了命名空间的配置，检查是否符合预期行为——均无问题。把ssrf拆开一段段走，也能跑通。同样的请求图片的代码，我自己扒下来能跑通，但是提交给turkey就不行了
+
+AI确实是非常神了，因为它能轻松搞定一切复杂玩意，却在最简单的post参数上跌了跟头：它弄错了参数名
+
+### Day 08
+
+用replace往template插入jinja模板，然后render里的`render_template_string`触发ssti
+
+### Day 09
+
+qemu的`-device`选项表示动态挂载虚拟硬件设备，本题是`pypu-pci`。可以在`src/pypu-pci.c`中找到TypeInfo和type_init，用于向qemu注册该设备。qemu创建设备实例后会调用pypu_pci_realize
+
+至于什么是PCI设备，我并不清楚。找ds给我解释了，但对从未涉及硬件的我来说，所谓的“解释”不过是无限跳转的超链接。定义上说，PCI设备是指遵循PCI（Peripheral Component Interconnect，外设组件互连）总线标准的硬件设备,每个设备均有配置空间（包含Vendor ID、Device ID等标识信息），BAR（Base Address Register，用来声明设备需要一段多大的MMIO空间）等。操作系统启动时会枚举PCI总线，读取每个设备的配置空间，识别设备类型，根据BAR声明的MMIO（可以简单理解成内存映射。设备把自身的寄存器或缓冲区暴露在一段物理地址上，这样CPU执行load/store等内存指令访问这段地址时，地址译码不指向RAM，而是路由到该设备，由设备响应读写）空间大小分配物理地址并写回BAR
+
+本题注册了三个MMIO BAR，BAR0（pypu-mmio）负责pyc执行相关逻辑，BAR1和BAR2负责读取python stdout/stderr输出。qemu启动后，Guest枚举总线并将分配的物理地址写入BAR0，然后Guest程序读出该地址，读写该地址将触发pypu_mmio_ops中定义的读写回调函数
+
+知道怎么与设备交互后，实际的pwn流程其实很简单。在`execute_python_code`中，如果传入的pyc的pyc_hash等于PYPU_PRIVILEGED_HASH，则`sys.modules`将挂入gifts模块，pyc输出`gifts.flag`然后从BAR1读stdout即可获取flag
+
+没找到怎么与qemu分享宿主机中的文件，于是把`payload.pyc`转成base64直接拷贝到qemu中，触发设备靠ds写的bash脚本。以上操作全部靠直接粘贴进终端完成，因此需注意tty的行缓冲有上限，超长单行会被截断或丢弃
+
+### Day 10
+
+sendmsg和recvmsg可通过Unix域套接字和SCM_RIGHTS在进程间传递文件描述符，所以子进程的shellcode打开flag后，构造一个msghdr结构把得到的fd发给父进程，由父进程调用read和write即可
